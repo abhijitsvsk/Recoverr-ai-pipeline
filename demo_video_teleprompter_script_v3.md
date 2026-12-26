@@ -7,7 +7,7 @@
 
 ## 📸 Outro Flowchart Slide Artifact
 
-![System Context & 7-Stage Architecture Slide](C:\Users\jithu\.gemini\antigravity\brain\017c03d5-4165-4ef5-afa8-4c46f975f77d\outro_architecture_flow_slide_hd.png)
+![System Context & 7-Stage Architecture Slide](outro_architecture_flow_slide_hd.png)
 
 ---
 

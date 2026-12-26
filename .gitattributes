@@ -1,0 +1,8 @@
+# Keep line endings consistent across platforms
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Mark generated/vendored paths so GitHub's language bar stays accurate
+# dist/** linguist-generated=true
+# vendor/** linguist-vendored=true

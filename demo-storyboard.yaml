@@ -1,0 +1,28 @@
+# Playwright Demo Storyboard for RecoverAI — Policy-Gated Revenue Recovery Dashboard
+name: recoverai-demo-demo
+viewport:
+  width: 1280
+  height: 720
+video:
+  enabled: true
+  output: recoverai-demo.webm
+target_url: "http://127.0.0.1:5000"
+scenes:
+  - id: intro
+    duration_ms: 1500
+    action: goto
+    url: "http://127.0.0.1:5000"
+    caption: "Shot 1: clean initial state (no login wall)"
+  - id: core-action
+    duration_ms: 3500
+    action: click
+    selector: 'button:has-text("Scenario B (Escalation)")'
+    caption: "Shot 2: trigger Scenario B so Policy Engine overrides the LLM recommendation"
+  - id: result
+    duration_ms: 2500
+    action: wait_for_visible
+    selector: "[REPLACE: verify audit timeline drawer / stepper completion selector in templates/index.html]"
+    caption: "Shot 3: hold on the real policy decision and immutable audit log entry"
+notes:
+  - "Convert WebM to GIF (optional): ffmpeg -i recoverai-demo.webm -vf fps=12,scale=960:-1:flags=lanczos recoverai-demo.gif"
+  - "Keep final demo under 15 seconds for Show HN / Reddit / README top fold."

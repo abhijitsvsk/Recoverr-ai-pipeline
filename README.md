@@ -1,15 +1,19 @@
 # RecoverAI — AI Revenue Recovery Agent
 
 [![Track 03: AI Revenue Recovery](https://img.shields.io/badge/Razorpay%20Buildathon-Track%2003%3A%20AI%20Revenue%20Recovery-blueviolet?style=for-the-badge)](https://github.com/abhijitsvsk/Recoverr-ai-pipeline)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 [![Python 3.13](https://img.shields.io/badge/Python-3.13-blue?style=for-the-badge&logo=python)](https://python.org)
 [![Razorpay REST API](https://img.shields.io/badge/Razorpay-REST%20API%20Test%20Mode-blue?style=for-the-badge&logo=razorpay)](https://razorpay.com)
 [![Architecture](https://img.shields.io/badge/Policy%20Engine-Deterministic%20Governance-success?style=for-the-badge)]()
 [![Audit Logging](https://img.shields.io/badge/Audit%20Log-App--Enforced%20Append--Only-orange?style=for-the-badge)]()
 
-**RecoverAI** is an enterprise-grade, policy-governed AI revenue recovery platform built for the **Razorpay Buildathon (Track 03)**. It solves uncaptured revenue loss across two distinct, fully isolated recovery pipelines:
+![RecoverAI Merchant Dashboard](restored_dashboard_exact.png)
+
+**RecoverAI** is an enterprise-grade, policy-governed AI revenue recovery platform built for the **Razorpay Buildathon (Track 03)**. It solves uncaptured revenue loss across three distinct, fully isolated recovery pipelines:
 
 1. **Loop 1: Payment Failure Recovery** — Manages post-attempt payment failures (soft declines, gateway errors, expired cards, repeat failures) via smart retries, Razorpay payment links, and Slack escalation.
 2. **Loop 2: Checkout Abandonment Recovery** — Recovers pre-payment drop-offs via automated cart reminders, EV-optimized discount nudges, and profit-margin policy safeguards.
+3. **Loop 3: Duplicate Charges & Fraud Escalation** — Auto-refunds duplicate charges and escalates fraud patterns using idempotency headers and exact-match detection.
 
 ---
 
@@ -21,7 +25,7 @@ Most AI recovery experiments give LLMs direct access to financial APIs—exposin
 
 ```mermaid
 flowchart TD
-    A[Payment Failure / Cart Abandonment] --> B[1. Failure Classifier\nDeterministic Python Lookup - Zero AI]
+    A[Payment Failure / Cart Abandonment / Duplicate Charge] --> B[1. Classifier\nDeterministic Python Lookup - Zero AI]
     B --> C[2. LLM Recommender\nOllama mistral:7b / Gemini REST API]
     C --> D[3. Policy Engine\nDeterministic Governance & Hard Overrides]
     D -->|APPROVED| E[4. Action Executor\nRazorpay REST API / Slack Webhooks]
@@ -70,6 +74,21 @@ The platform includes full 100-record benchmark suites evaluated through the com
 | `STALE_ABANDON` | 20 | ₹100,980.00 | ₹0.00 | 0.00% |
 | **Total** | **100** | **₹859,212.00** | **₹55,379.00** | **6.45%** |
 
+### 🔄 Loop 3: Duplicate Charges & Fraud Escalation Metrics (100 Benchmark Records)
+- **Charges At Risk**: **₹352,883.00**
+- **Charges Refunded**: **₹263,927.00** (58 charges)
+- **Overall Refund Rate**: **74.79%**
+- **Total Escalated (Suspected Fraud)**: **20**
+- **No Action Taken (Legitimate Payments)**: **22**
+
+| Category | Count | Refund Executed | Escalated | Ignored (Legitimate) |
+| :--- | :---: | :---: | :---: | :---: |
+| `EXACT_DUPLICATE` | 35 | 35 | 0 | 0 |
+| `LIKELY_DUPLICATE` | 25 | 23 | 2 | 0 |
+| `SUSPECTED_DUPLICATE` | 15 | 0 | 15 | 0 |
+| `UNRELATED` | 25 | 0 | 3 | 22 |
+| **Total** | **100** | **58** | **20** | **22** |
+
 ---
 
 ## 🛡️ Key System Architecture & Technical Guardrails
@@ -91,9 +110,9 @@ The system tracks technical API success (`execution_result`) separately from fin
 
 ## 🌐 Live Integrations
 
-- **Razorpay REST API**: Live integration via [razorpay_client.py](file:///d:/Z_shared/Razarrr/razorpay_client.py) using standard library `urllib.request` against Razorpay's Test Mode API (`/v1/orders` & `/v1/payment_links`).
-- **Slack Webhook Notifications**: Real-time escalation alerts posted to Slack channels for high-value failures and repeat failures via [action_executor.py](file:///d:/Z_shared/Razarrr/action_executor.py).
-- **Merchant Web Dashboard**: Full Flask dark-mode merchant dashboard in [app.py](file:///d:/Z_shared/Razarrr/app.py) & [templates/index.html](file:///d:/Z_shared/Razarrr/templates/index.html) featuring interactive 5-stage transaction audit history drawers.
+- **Razorpay REST API**: Live integration via [razorpay_client.py](razorpay_client.py) using standard library `urllib.request` against Razorpay's Test Mode API (`/v1/orders` & `/v1/payment_links`).
+- **Slack Webhook Notifications**: Real-time escalation alerts posted to Slack channels for high-value failures and repeat failures via [action_executor.py](action_executor.py).
+- **Merchant Web Dashboard**: Full Flask dark-mode merchant dashboard in [app.py](app.py) & [templates/index.html](templates/index.html) featuring interactive 5-stage transaction audit history drawers.
 
 ---
 
@@ -180,6 +199,17 @@ python run_checkout_metrics_aggregator.py
 │   ├── checkout_metrics_aggregator.py   # Checkout batch metrics aggregator
 │   └── run_checkout_*.py                # Loop 2 step test & evaluation runners
 │
+├── Loop 3: Duplicate Charges & Fraud Escalation
+│   ├── dup_models.py                    # Loop 3 dataclasses & enums
+│   ├── dup_db.py                        # Loop 3 SQLite schema & audit log
+│   ├── dup_generator.py                 # Synthetic duplicate data generator
+│   ├── dup_classifier.py                # Deterministic duplicate classifier
+│   ├── dup_recommender.py               # Duplicate LLM recommendation engine
+│   ├── dup_policy_engine.py             # Duplicate policy engine safeguards
+│   ├── dup_action_executor.py           # Duplicate action executor (Refunds)
+│   ├── dup_metrics_aggregator.py        # Duplicate batch metrics aggregator
+│   └── run_dup_*.py                     # Loop 3 step test & evaluation runners
+│
 └── Infrastructure & Integrations
     ├── razorpay_client.py               # Real Razorpay REST API client (/v1/orders, /v1/payment_links)
     ├── webhook_handler.py               # Idempotent webhook ingestion handler
@@ -192,6 +222,13 @@ python run_checkout_metrics_aggregator.py
 ## 🏆 Razorpay Buildathon — Track 03 Submission Checklist
 
 - **Track**: Track 03 (AI Revenue Recovery)
-- **Scope**: Payment Failure Recovery (Loop 1) & Checkout Abandonment Recovery (Loop 2)
+- **Scope**: Payment Failure Recovery (Loop 1), Checkout Abandonment Recovery (Loop 2), and Duplicate Charges & Fraud Escalation (Loop 3)
 - **Core Philosophy**: *"Separation of Powers — LLM recommends, Policy Engine governs, Action Executor executes, Audit Log records."*
 - **Single Strongest Proof Point**: In the `REPEATED_FAILURE` > ₹10,000 scenario (`network_error` attempt 3, ₹12,500 INR), the LLM recommended `ESCALATE`, but the Policy Engine **BLOCKED** it under Rule 1 (Hard Override), mandating `STOP` due to merchant risk policy rules. (Unlike `UNKNOWN` > ₹10,000 where the LLM already recommended `STOP`, this case proves the Policy Engine actively overriding an LLM recommendation).
+
+---
+
+## Privacy, Contributing & License
+- **Privacy:** Runs locally on SQLite with no built-in analytics. The dashboard loads the `Inter` font from Google Fonts — see [PRIVACY.md](PRIVACY.md) for opt-out steps.
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+- **License:** [MIT](LICENSE).
